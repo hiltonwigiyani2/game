@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petualangan Mencari Harta Karun – Koordinat Kartesius</title>
+<style>
+/* =====================================================
+   PETUALANGAN MENCARI HARTA KARUN – Media Asesmen Matematika
+   Materi: Koordinat Kartesius (SMP/MTs Kelas VIII)
+   ===================================================== */
+
+/* ---------- 1. Dasar & variabel warna ---------- */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#27323f; --wood:#8a5a2b; --wood-d:#5d3a17; --paper:#fff8e1;
+  --gold:#ffc83d; --green:#35c46a; --red:#ef5350; --blue:#1e88e5;
+  --radius:20px;
+}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{
+  font-family:"Trebuchet MS","Segoe UI",Verdana,Arial,sans-serif;
+  color:var(--ink); line-height:1.5; overflow-x:hidden;
+  background:linear-gradient(#8fe0ff 0%,#c9f2ff 42%,#3db9ea 42.1%,#1b86cf 100%);
+  background-attachment:fixed;
+}
+h1,h2,h3{line-height:1.2}
+
+/* ---------- 2. Latar belakang animasi (awan & ombak) ---------- */
+.clouds span{position:fixed;top:8%;width:120px;height:36px;background:#fff;border-radius:40px;opacity:.85;z-index:0;animation:drift 60s linear infinite}
+.clouds span::before,.clouds span::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.clouds span::before{width:50px;height:50px;left:18px;top:-24px}
+.clouds span::after{width:36px;height:36px;left:62px;top:-16px}
+.clouds span:nth-child(2){top:20%;animation-duration:85s;animation-delay:-30s;transform:scale(.7)}
+.clouds span:nth-child(3){top:3%;animation-duration:110s;animation-delay:-70s;transform:scale(1.2)}
+@keyframes drift{from{left:-160px}to{left:110%}}
+.waves{position:fixed;left:0;right:0;bottom:0;height:90px;z-index:0;pointer-events:none;overflow:hidden}
+.waves svg{width:200%;height:100%;animation:wave 9s linear infinite}
+@keyframes wave{to{transform:translateX(-50%)}}
+
+/* ---------- 3. Layar (screen) & transisi ---------- */
+#app{position:relative;z-index:1}
+.screen{display:none;min-height:100vh;padding:22px 14px 90px;max-width:1000px;margin:0 auto}
+.screen.active{display:block;animation:slideIn .55s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(28px) scale(.98)}to{opacity:1;transform:none}}
+
+/* ---------- 4. Komponen umum ---------- */
+.card{background:var(--paper);border:4px solid var(--wood);border-radius:var(--radius);
+  box-shadow:0 8px 0 var(--wood-d),0 16px 26px rgba(0,0,0,.22);padding:22px;margin-bottom:22px}
+.card h2{color:var(--wood-d);margin-bottom:12px;font-size:1.6rem}
+.btn{font:inherit;font-weight:800;font-size:1.1rem;letter-spacing:.3px;padding:13px 26px;min-height:52px;
+  border:none;border-radius:50px;cursor:pointer;color:#fff;
+  background:linear-gradient(#ffb300,#fb8c00);box-shadow:0 5px 0 #b35f00;transition:transform .1s,filter .2s}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #b35f00}
+.btn.green{background:linear-gradient(#4ddc82,#27ae60);box-shadow:0 5px 0 #1b7a43}
+.btn.green:active:not(:disabled){box-shadow:0 1px 0 #1b7a43}
+.btn.blue{background:linear-gradient(#4fc3f7,#1e88e5);box-shadow:0 5px 0 #14609f}
+.btn.blue:active:not(:disabled){box-shadow:0 1px 0 #14609f}
+.btn.gray{background:linear-gradient(#90a4ae,#607d8b);box-shadow:0 5px 0 #3f535c}
+.btn.gray:active:not(:disabled){box-shadow:0 1px 0 #3f535c}
+.btn.big{font-size:1.4rem;padding:16px 38px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:18px}
+.badge{display:inline-block;background:var(--wood);color:#fff;font-weight:800;padding:4px 14px;border-radius:30px;font-size:.9rem}
+.badge.alt{background:var(--blue)}
+.sound-btn{position:fixed;top:12px;right:12px;z-index:50;width:50px;height:50px;border-radius:50%;
+  border:3px solid var(--wood);background:var(--paper);font-size:1.4rem;cursor:pointer;box-shadow:0 4px 0 var(--wood-d)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,30px);background:#263238;color:#fff;
+  padding:12px 22px;border-radius:30px;font-weight:700;opacity:0;pointer-events:none;transition:.3s;z-index:90;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 5. Halaman pembuka ---------- */
+.hero{text-align:center;padding-top:30px}
+.ribbon{display:inline-block;background:var(--red);color:#fff;font-weight:800;padding:6px 22px;border-radius:6px;
+  box-shadow:0 4px 0 #a52a28;margin-bottom:12px;letter-spacing:1px;font-size:.9rem}
+.title{font-size:clamp(2rem,7vw,3.6rem);color:#fff;text-shadow:0 4px 0 var(--wood-d),0 0 20px rgba(0,0,0,.25);letter-spacing:1px}
+.subtitle{display:inline-block;margin-top:10px;background:var(--gold);color:var(--wood-d);font-weight:800;
+  font-size:1.3rem;padding:6px 24px;border-radius:30px;border:3px solid var(--wood)}
+.scene{max-width:640px;margin:14px auto 0}
+.scene svg{width:100%;height:auto;display:block}
+.menu{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:10px 0 20px}
+.idcard{max-width:560px;margin:0 auto;font-size:.95rem;text-align:left}
+.idcard table{width:100%;border-collapse:collapse}
+.idcard td{padding:3px 6px;vertical-align:top}
+.idcard td:first-child{font-weight:800;width:38%;color:var(--wood-d)}
+
+/* ---------- 6. Formulir identitas ---------- */
+.form{display:grid;gap:14px;max-width:520px;margin:0 auto}
+.form label{font-weight:800;color:var(--wood-d);display:block;margin-bottom:4px}
+.form input{width:100%;font:inherit;font-size:1.1rem;padding:12px 14px;border:3px solid var(--wood);border-radius:14px;background:#fff}
+.form input:focus,.ans-input:focus{outline:4px solid #ffe082}
+.form .hint{font-weight:400;font-size:.85rem;color:#6d6d6d}
+.error{color:var(--red);font-weight:800;min-height:1.4em;text-align:center}
+.steps{list-style:none;display:grid;gap:12px}
+.steps li{display:flex;gap:14px;align-items:flex-start;background:#fff;border:3px dashed #d7b97a;border-radius:16px;padding:12px 14px}
+.steps .ic{font-size:1.8rem;flex:0 0 auto}
+.about-list{margin-left:22px;display:grid;gap:6px}
+
+/* ---------- 7. Peta petualangan ---------- */
+.stats{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.progress{height:18px;background:#e0d4a8;border-radius:20px;overflow:hidden;border:2px solid var(--wood);min-width:140px;flex:1}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,#4ddc82,#ffd54f);transition:width .6s}
+.map-wrap svg{width:100%;height:auto;display:block}
+.map-node{cursor:pointer}
+.map-node:hover circle.base{filter:brightness(1.1)}
+.pulse{animation:pulse 1.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.bob{animation:bob 1.1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.level-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.lv-card{font:inherit;text-align:left;cursor:pointer;background:#fff;border:3px solid var(--wood);border-radius:16px;padding:14px;
+  box-shadow:0 5px 0 var(--wood-d);transition:transform .1s}
+.lv-card:active{transform:translateY(3px)}
+.lv-card h3{font-size:1.05rem;color:var(--wood-d)}
+.lv-card p{font-size:.88rem;margin-top:4px}
+.lv-card.locked{background:#eceff1;opacity:.7}
+.lv-card.done{background:#e8f8ec;border-color:#27ae60}
+.lv-state{font-weight:800;font-size:.85rem;margin-top:6px}
+
+/* ---------- 8. Kuis ---------- */
+.hud{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 18px}
+.hud b{color:var(--wood-d)}
+.hud .grow{flex:1;min-width:180px}
+.q-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.quiz-layout{display:grid;gap:20px;grid-template-columns:1fr}
+.quiz-layout.has-plot{grid-template-columns:1fr minmax(260px,400px);align-items:start}
+.q-main h2{font-size:1.3rem;color:var(--ink);margin-bottom:14px;line-height:1.45}
+.options{display:grid;gap:10px}
+.opt{font:inherit;font-weight:700;font-size:1.05rem;text-align:left;display:flex;gap:12px;align-items:center;
+  background:#fff;border:3px solid #d7b97a;border-radius:14px;padding:12px 14px;cursor:pointer;min-height:54px;transition:.15s}
+.opt:hover:not(:disabled){border-color:var(--blue);background:#e3f2fd}
+.opt .letter{flex:0 0 34px;height:34px;border-radius:50%;background:var(--wood);color:#fff;display:grid;place-items:center;font-weight:800}
+.opt.selected{border-color:var(--blue);background:#bbdefb}
+.opt.correct{border-color:#27ae60;background:#c8f3d6}
+.opt.correct .letter{background:#27ae60}
+.opt.wrong{border-color:var(--red);background:#ffd9d7}
+.opt.wrong .letter{background:var(--red)}
+.opt:disabled{cursor:default}
+.ans-input{width:100%;font:inherit;font-size:1.3rem;font-weight:700;padding:14px;border:3px solid var(--wood);border-radius:14px;background:#fff;text-align:center}
+.ans-input.correct{border-color:#27ae60;background:#c8f3d6}
+.ans-input.wrong{border-color:var(--red);background:#ffd9d7}
+.actions{margin-top:16px;text-align:center}
+.q-plot svg{width:100%;height:auto;display:block;border-radius:14px;border:3px solid var(--wood);background:#fffdf2}
+.plane text{font-family:Arial,sans-serif}
+.feedback{margin-top:20px;border-radius:16px;padding:16px 18px;border:3px solid}
+.feedback.good{background:#e8f8ec;border-color:#27ae60;animation:pop .5s}
+.feedback.bad{background:#fff1f0;border-color:var(--red);animation:shake .45s}
+.feedback.hidden{display:none}
+.fb-title{font-size:1.3rem;font-weight:800;margin-bottom:6px}
+.feedback p{margin:6px 0}
+.feedback .btn{margin-top:10px}
+@keyframes pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+
+/* ---------- 9. Level selesai & hasil ---------- */
+.center{text-align:center}
+.big-icon{width:160px;margin:0 auto}
+.result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.stat{background:#fff;border:3px solid #d7b97a;border-radius:16px;padding:12px;text-align:center}
+.stat .v{font-size:1.9rem;font-weight:800;color:var(--wood-d)}
+.stat .l{font-size:.85rem;font-weight:700;color:#6d5a3a}
+.nilai{font-size:4rem;font-weight:800;color:var(--wood-d);line-height:1}
+.cat{display:inline-block;padding:8px 26px;border-radius:40px;color:#fff;font-weight:800;font-size:1.3rem;margin:10px 0}
+.cat.c1{background:#27ae60}.cat.c2{background:#1e88e5}.cat.c3{background:#fb8c00}.cat.c4{background:#e53935}
+.id-table{margin:0 auto;border-collapse:collapse;text-align:left}
+.id-table td{padding:3px 12px}
+.id-table td:first-child{font-weight:800}
+.motivasi{background:#fff3c4;border:3px dashed #e0b84a;border-radius:16px;padding:14px;font-weight:700;margin:14px 0}
+
+/* ---------- 10. Pembahasan ---------- */
+.rev-item{background:#fff;border:3px solid #d7b97a;border-radius:16px;padding:16px;margin-bottom:16px}
+.rev-item.ok{border-color:#27ae60}
+.rev-item.no{border-color:var(--red)}
+.rev-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.rev-plot{max-width:340px;margin:10px 0}
+.rev-plot svg{width:100%;height:auto;border:2px solid var(--wood);border-radius:12px}
+
+/* ---------- 11. Efek konfeti ---------- */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:100;overflow:hidden}
+.confetti{position:absolute;top:-20px;width:10px;height:14px;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(720deg)}}
+
+/* ---------- 12. Responsif ---------- */
+@media (max-width:760px){
+  .quiz-layout.has-plot{grid-template-columns:1fr}
+  .card{padding:16px}
+  .btn{font-size:1rem;padding:12px 20px}
+  .btn.big{font-size:1.2rem}
+  .screen{padding-top:64px}
+}
+
+/* ---------- 13. Lembar cetak ---------- */
+#printSheet{display:none}
+@media print{
+  body{background:#fff!important}
+  .clouds,.waves,.sound-btn,.toast,#fx,.screen,.screen.active{display:none!important}
+  #printSheet{display:block!important;color:#000;font-family:Arial,Helvetica,sans-serif;padding:8mm;font-size:12pt}
+  #printSheet h1{font-size:18pt;text-align:center}
+  #printSheet h2{font-size:12pt;text-align:center;font-weight:normal;margin-bottom:10px}
+  #printSheet table{width:100%;border-collapse:collapse;margin:8px 0}
+  #printSheet th,#printSheet td{border:1px solid #000;padding:4px 8px;text-align:left;font-size:10.5pt}
+  #printSheet th{background:#eee}
+  #printSheet .ttl{font-weight:bold;margin-top:12px}
+}
+</style>
+</head>
+<body>
+<div class="clouds"><span></span><span></span><span></span></div>
+<div class="waves"><svg viewBox="0 0 1200 90" preserveAspectRatio="none"><path d="M0 40Q75 10 150 40T300 40T450 40T600 40T750 40T900 40T1050 40T1200 40V90H0Z" fill="#0f6fb8" opacity=".55"/><path d="M0 55Q75 30 150 55T300 55T450 55T600 55T750 55T900 55T1050 55T1200 55V90H0Z" fill="#0b5a9c" opacity=".7"/></svg></div>
+<button class="sound-btn" id="sndBtn" title="Suara">🔊</button>
+<div id="fx"></div><div class="toast" id="toast"></div>
+
+<main id="app">
+<!-- BERANDA -->
+<section class="screen active" id="sHome">
+  <div class="hero">
+    <span class="ribbon">MEDIA ASESMEN MATEMATIKA • KELAS VIII</span>
+    <h1 class="title">Petualangan Mencari Harta Karun</h1>
+    <span class="subtitle">Koordinat Kartesius</span>
+    <div class="scene"><svg viewBox="0 0 400 200"><ellipse cx="200" cy="165" rx="170" ry="26" fill="#f4d58d" stroke="#8a5a2b" stroke-width="4"/><rect x="95" y="60" width="10" height="100" fill="#8a5a2b" class="bob"/><path d="M100 62Q60 40 40 70M100 62Q140 40 165 70M100 62Q100 25 100 30" stroke="#35c46a" stroke-width="9" fill="none" stroke-linecap="round"/><rect x="220" y="120" width="90" height="48" rx="8" fill="#8a5a2b" stroke="#5d3a17" stroke-width="4"/><path d="M220 130Q265 85 310 130Z" fill="#a8702f" stroke="#5d3a17" stroke-width="4"/><rect x="258" y="130" width="14" height="16" fill="#ffc83d"/><text x="245" y="100" font-size="30" class="bob">✨</text><text x="320" y="60" font-size="34">🏴‍☠️</text></svg></div>
+  </div>
+  <div class="menu"><button class="btn big" id="bStart">⚓ Mulai Petualangan</button></div>
+  <div class="card idcard"><h2>📜 Tentang Media</h2><table>
+    <tr><td>Materi</td><td>Koordinat Kartesius</td></tr><tr><td>Jenjang</td><td>SMP/MTs Kelas VIII</td></tr>
+    <tr><td>Isi</td><td>3 level petualangan, 12 soal</td></tr></table></div>
+  <div class="card"><h2>🧭 Petunjuk Permainan</h2><ul class="steps">
+    <li><span class="ic">📝</span><div>Isi identitasmu terlebih dahulu.</div></li>
+    <li><span class="ic">🗺️</span><div>Pilih level pada peta. Level berikutnya terbuka setelah level sebelumnya selesai.</div></li>
+    <li><span class="ic">✅</span><div>Jawab soal pilihan ganda atau isian singkat, lalu tekan <b>Periksa Jawaban</b>.</div></li>
+    <li><span class="ic">💰</span><div>Selesaikan semua level untuk membuka nilai, pembahasan, dan lembar cetak.</div></li></ul></div>
+</section>
+
+<!-- IDENTITAS -->
+<section class="screen" id="sId">
+  <div class="card"><h2>📝 Identitas Petualang</h2>
+    <div class="form">
+      <div><label for="fN">Nama Lengkap *</label><input id="fN" maxlength="50" placeholder="Contoh: Rina Putri" autocomplete="off"></div>
+      <div><label for="fK">Kelas</label><input id="fK" maxlength="10" placeholder="Contoh: VIII-A" autocomplete="off"></div>
+      <div><label for="fS">Sekolah</label><input id="fS" maxlength="60" placeholder="Contoh: SMPN 1 Tasikmalaya" autocomplete="off"></div>
+      <div class="error" id="fErr"></div>
+    </div>
+    <div class="btn-row"><button class="btn gray" id="bBack">⬅ Kembali</button><button class="btn green" id="bGo">Lanjut ke Peta ➜</button></div>
+  </div>
+</section>
+
+<!-- PETA -->
+<section class="screen" id="sMap">
+  <div class="card"><div class="stats"><div><b>Petualang:</b> <span id="mName"></span></div><div class="progress"><div id="mBar"></div></div><div id="mTxt"></div></div></div>
+  <div class="card map-wrap"><h2>🗺️ Peta Petualangan</h2><svg id="mSvg" viewBox="0 0 600 260"></svg></div>
+  <div class="card"><h2>🏝️ Pilih Level</h2><div class="level-cards" id="lvCards"></div>
+    <div class="btn-row"><button class="btn blue" id="bRes" hidden>🏆 Lihat Hasil Akhir</button></div></div>
+</section>
+
+<!-- KUIS -->
+<section class="screen" id="sQuiz">
+  <div class="card hud"><b id="qLv"></b><div class="progress grow"><div id="qBar"></div></div><span>⭐ Benar: <b id="qSc">0</b></span></div>
+  <div class="card"><div class="q-meta" id="qMeta"></div>
+    <div class="quiz-layout" id="qLay"><div class="q-main"><h2 id="qT"></h2><div id="qIn"></div>
+      <div class="actions"><button class="btn green" id="qOk">Periksa Jawaban</button></div></div>
+      <div class="q-plot" id="qPl"></div></div>
+    <div class="feedback hidden" id="qFb"></div></div>
+</section>
+
+<!-- LEVEL SELESAI -->
+<section class="screen" id="sDone">
+  <div class="card center"><div class="big-icon"><svg viewBox="0 0 100 100"><rect x="12" y="45" width="76" height="42" rx="8" fill="#8a5a2b" stroke="#5d3a17" stroke-width="4"/><path d="M12 52Q50 5 88 52Z" fill="#a8702f" stroke="#5d3a17" stroke-width="4"/><rect x="43" y="52" width="14" height="16" fill="#ffc83d"/></svg></div>
+    <h2 id="dT">Level Selesai!</h2><div style="font-size:2.4rem" id="dStar"></div><p id="dTxt"></p>
+    <div class="btn-row"><button class="btn green" id="dBtn">Lanjut</button></div></div>
+</section>
+
+<!-- HASIL -->
+<section class="screen" id="sRes">
+  <div class="card center"><h2>🏆 Hasil Petualangan</h2>
+    <table class="id-table"><tr><td>Nama</td><td id="rN"></td></tr><tr><td>Kelas</td><td id="rK"></td></tr><tr><td>Sekolah</td><td id="rS"></td></tr></table>
+    <div class="nilai" id="rV">0</div><div class="cat" id="rC"></div>
+    <div class="result-grid"><div class="stat"><div class="v" id="rB">0</div><div class="l">Jawaban Benar</div></div><div class="stat"><div class="v" id="rW">0</div><div class="l">Jawaban Salah</div></div><div class="stat"><div class="v" id="rL">0</div><div class="l">Level Selesai</div></div></div>
+    <div class="motivasi" id="rM"></div>
+    <div class="btn-row"><button class="btn blue" id="bPrint">🖨️ Cetak Hasil</button><button class="btn" id="bRetry">🔄 Main Lagi</button></div></div>
+  <div class="card"><h2>📖 Pembahasan Soal</h2><div id="rvList"></div></div>
+</section>
+</main>
+<div id="printSheet"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)};
+var LV=[["Pulau Sumbu","Mengenal titik, absis, ordinat, dan sumbu"],["Hutan Kuadran","Menentukan letak titik pada kuadran"],["Gua Harta Karun","Jarak titik dan transformasi sederhana"]];
+var Q=[
+{l:0,t:"Pada titik P(4, −3), nilai ordinat titik P adalah …",o:["−3","4","3","−4"],a:0,p:[[4,-3,"P"]],e:"Pada pasangan (x, y), absis = x dan ordinat = y. Jadi ordinat P adalah −3."},
+{l:0,t:"Titik yang terletak pada sumbu-X adalah …",o:["(0, 5)","(−4, 0)","(2, 2)","(0, −1)"],a:1,e:"Titik pada sumbu-X selalu memiliki ordinat 0, yaitu (−4, 0)."},
+{l:0,t:"Perhatikan bidang koordinat. Koordinat titik A adalah …",o:["(2, 3)","(−2, 3)","(−3, 2)","(3, −2)"],a:1,p:[[-2,3,"A"]],e:"A berada 2 satuan di kiri sumbu-Y dan 3 satuan di atas sumbu-X, sehingga A(−2, 3)."},
+{l:0,t:"Perhatikan titik B pada gambar. Berapakah absis titik B?",a:5,p:[[5,-1,"B"]],e:"B(5, −1), sehingga absisnya adalah 5."},
+{l:1,t:"Titik (−3, −5) terletak pada kuadran …",o:["I","II","III","IV"],a:2,e:"Absis negatif dan ordinat negatif berada di kuadran III."},
+{l:1,t:"Titik (6, −2) terletak pada kuadran …",o:["I","II","III","IV"],a:3,e:"Absis positif dan ordinat negatif berada di kuadran IV."},
+{l:1,t:"Perhatikan titik C pada gambar. Titik C terletak pada kuadran …",o:["I","II","III","IV"],a:1,p:[[-4,2,"C"]],e:"C(−4, 2): absis negatif, ordinat positif, sehingga di kuadran II."},
+{l:1,t:"Titik (−2, k) berada di kuadran II. Berapakah bilangan bulat positif terkecil untuk k?",a:1,e:"Kuadran II memiliki ordinat positif. Bilangan bulat positif terkecil adalah 1."},
+{l:2,t:"Berapakah jarak titik (2, 5) ke sumbu-X (dalam satuan)?",a:5,p:[[2,5,"D"]],e:"Jarak ke sumbu-X sama dengan nilai mutlak ordinat, yaitu |5| = 5."},
+{l:2,t:"Bayangan titik (3, −4) setelah dicerminkan terhadap sumbu-X adalah …",o:["(−3, −4)","(3, 4)","(−3, 4)","(4, 3)"],a:1,e:"Pencerminan terhadap sumbu-X mengubah tanda ordinat: (x, y) → (x, −y), jadi (3, 4)."},
+{l:2,t:"Titik A(1, 2) digeser 3 satuan ke kanan dan 4 satuan ke bawah. Koordinat bayangannya adalah …",o:["(4, −2)","(−2, 6)","(4, 6)","(−2, −2)"],a:0,p:[[1,2,"A"]],e:"Ke kanan 3: x = 1 + 3 = 4. Ke bawah 4: y = 2 − 4 = −2. Hasilnya (4, −2)."},
+{l:2,t:"Berapakah jarak titik (−3, 2) ke titik (−3, −4) (dalam satuan)?",a:6,p:[[-3,2,"E"],[-3,-4,"F"]],e:"Absis sama, jadi jarak = |2 − (−4)| = 6."}
+];
+var me={},cur=0,qi=0,sel=-1,checked=false,ans={},done=[false,false,false],snd=true;
+
+function go(id){var s=document.querySelectorAll(".screen");for(var i=0;i<s.length;i++)s[i].classList.remove("active");$(id).classList.add("active");window.scrollTo(0,0)}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove("show")},2200)}
+function beep(f,d){if(!snd)return;try{var c=beep.c||(beep.c=new(window.AudioContext||window.webkitAudioContext)()),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+(d||.15))}catch(e){}}
+function fx(){var b=$("fx");for(var i=0;i<50;i++){var d=document.createElement("div");d.className="confetti";d.style.cssText="left:"+Math.random()*100+"%;background:hsl("+Math.random()*360+",85%,60%);--dx:"+(Math.random()*200-100)+"px;animation-duration:"+(2+Math.random()*2)+"s";b.appendChild(d);(function(x){setTimeout(function(){x.remove()},4200)})(d)}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+/* Bidang koordinat SVG (-5..5) */
+function plane(p){var s=30,o=165,g="";
+ for(var i=-5;i<=5;i++){g+='<line x1="'+(o+i*s)+'" y1="0" x2="'+(o+i*s)+'" y2="330" stroke="#e6d9b0"/><line x1="0" y1="'+(o+i*s)+'" x2="330" y2="'+(o+i*s)+'" stroke="#e6d9b0"/>';
+  if(i){g+='<text x="'+(o+i*s)+'" y="'+(o+13)+'" font-size="9" text-anchor="middle" fill="#555">'+i+'</text><text x="'+(o-5)+'" y="'+(o-i*s+3)+'" font-size="9" text-anchor="end" fill="#555">'+i+'</text>'}}
+ g+='<line x1="0" y1="'+o+'" x2="330" y2="'+o+'" stroke="#27323f" stroke-width="2"/><line x1="'+o+'" y1="0" x2="'+o+'" y2="330" stroke="#27323f" stroke-width="2"/><text x="322" y="'+(o-6)+'" font-size="12" font-weight="bold">X</text><text x="'+(o+6)+'" y="12" font-size="12" font-weight="bold">Y</text><text x="'+(o-10)+'" y="'+(o+13)+'" font-size="9" fill="#555">0</text>';
+ (p||[]).forEach(function(t){var cx=o+t[0]*s,cy=o-t[1]*s;g+='<circle cx="'+cx+'" cy="'+cy+'" r="6" fill="#ef5350" stroke="#5d3a17" stroke-width="2"/><text x="'+(cx+9)+'" y="'+(cy-8)+'" font-size="15" font-weight="bold" fill="#5d3a17">'+t[2]+'</text>'});
+ return '<svg class="plane" viewBox="0 0 330 330" role="img" aria-label="Bidang koordinat">'+g+'</svg>'}
+
+/* Peta */
+function unlocked(i){return i===0||done[i-1]}
+function renderMap(){var n=done.filter(Boolean).length;
+ $("mName").textContent=me.n||"-";$("mBar").style.width=(n/3*100)+"%";$("mTxt").textContent=n+" / 3 level selesai";
+ var P=[[100,190],[300,90],[500,180]],s='<path d="M100 190Q200 80 300 90T500 180" fill="none" stroke="#8a5a2b" stroke-width="5" stroke-dasharray="12 10"/>',c="";
+ P.forEach(function(p,i){var st=done[i]?"done":unlocked(i)?"open":"lock";
+  s+='<g class="map-node" data-i="'+i+'"><circle class="base'+(st==="open"?" pulse":"")+'" cx="'+p[0]+'" cy="'+p[1]+'" r="32" fill="'+(st==="done"?"#35c46a":st==="open"?"#ffc83d":"#b0bec5")+'" stroke="#5d3a17" stroke-width="4"/><text x="'+p[0]+'" y="'+(p[1]+9)+'" text-anchor="middle" font-size="26" font-weight="bold" fill="#5d3a17">'+(st==="lock"?"🔒":st==="done"?"✅":i+1)+'</text><text x="'+p[0]+'" y="'+(p[1]+58)+'" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff" stroke="#5d3a17" stroke-width=".6">'+LV[i][0]+'</text></g>';
+  c+='<button class="lv-card '+(st==="lock"?"locked":st==="done"?"done":"")+'" data-i="'+i+'"><h3>Level '+(i+1)+': '+LV[i][0]+'</h3><p>'+LV[i][1]+'</p><div class="lv-state">'+(st==="lock"?"🔒 Terkunci":st==="done"?"✅ Selesai (ulangi)":"▶ Mulai")+'</div></button>'});
+ s+='<text x="545" y="235" font-size="40" class="bob">💰</text>';
+ $("mSvg").innerHTML=s;$("lvCards").innerHTML=c;$("bRes").hidden=!done.every(Boolean)}
+function start(i){if(!unlocked(i)){toast("🔒 Selesaikan level sebelumnya dulu ya!");beep(180,.2);return}
+ cur=i;qi=0;Q.forEach(function(q,k){if(q.l===i)delete ans[k]});go("sQuiz");render()}
+
+/* Kuis */
+function lq(){return Q.filter(function(q){return q.l===cur})}
+function correct(){return Object.keys(ans).filter(function(k){return ans[k].ok}).length}
+function render(){var L=lq(),q=L[qi];checked=false;sel=-1;
+ $("qLv").textContent="Level "+(cur+1)+" – "+LV[cur][0]+" • Soal "+(qi+1)+"/"+L.length;
+ $("qBar").style.width=(qi/L.length*100)+"%";$("qSc").textContent=correct();
+ $("qMeta").innerHTML='<span class="badge">Level '+(cur+1)+'</span><span class="badge alt">'+(q.o?"Pilihan Ganda":"Isian Singkat")+'</span>';
+ $("qT").textContent=q.t;$("qPl").innerHTML=q.p?plane(q.p):"";$("qLay").classList.toggle("has-plot",!!q.p);
+ $("qIn").innerHTML=q.o?'<div class="options">'+q.o.map(function(t,i){return '<button class="opt" data-i="'+i+'"><span class="letter">'+"ABCD"[i]+'</span><span>'+esc(t)+'</span></button>'}).join("")+'</div>':'<input id="ai" class="ans-input" type="text" inputmode="decimal" autocomplete="off" placeholder="Ketik jawabanmu">';
+ $("qFb").className="feedback hidden";$("qOk").disabled=false;
+ if(!q.o)setTimeout(function(){var a=$("ai");if(a)a.focus()},100)}
+function check(){if(checked)return;var L=lq(),q=L[qi],v,ok;
+ if(q.o){if(sel<0)return toast("Pilih jawabanmu dulu ya!");v=sel;ok=v===q.a}
+ else{v=$("ai").value.trim().replace("−","-").replace(",",".");if(v==="")return toast("Isi jawabanmu dulu ya!");ok=Number(v)===q.a}
+ checked=true;ans[Q.indexOf(q)]={v:v,ok:ok};$("qOk").disabled=true;
+ if(q.o){var b=$("qIn").querySelectorAll(".opt");for(var i=0;i<b.length;i++){b[i].disabled=true;if(i===q.a)b[i].classList.add("correct");else if(i===sel)b[i].classList.add("wrong")}}
+ else{var a=$("ai");a.disabled=true;a.classList.add(ok?"correct":"wrong")}
+ var last=qi===L.length-1,fb=$("qFb");
+ fb.className="feedback "+(ok?"good":"bad");
+ fb.innerHTML='<div class="fb-title">'+(ok?"🎉 Hebat, jawabanmu benar!":"😅 Belum tepat, tetap semangat!")+'</div>'+(ok?"":'<p>Jawaban benar: <b>'+esc(q.o?q.o[q.a]:q.a)+'</b></p>')+'<p>💡 '+esc(q.e)+'</p><button class="btn blue" id="qNext">'+(last?"Selesaikan Level 🏁":"Soal Berikutnya ➜")+'</button>';
+ $("qSc").textContent=correct();
+ if(ok){beep(660,.12);setTimeout(function(){beep(880,.18)},130)}else beep(200,.3);
+ fb.scrollIntoView({behavior:"smooth",block:"nearest"})}
+function next(){var L=lq();if(qi<L.length-1){qi++;render();window.scrollTo(0,0)}else finishLevel()}
+function finishLevel(){done[cur]=true;var L=lq(),n=0;
+ L.forEach(function(q){var a=ans[Q.indexOf(q)];if(a&&a.ok)n++});
+ $("dT").textContent="Level "+(cur+1)+" Selesai!";
+ $("dStar").textContent="⭐".repeat(Math.max(1,Math.round(n/L.length*3)))+"☆".repeat(3-Math.max(1,Math.round(n/L.length*3)));
+ var all=done.every(Boolean);
+ $("dTxt").textContent="Kamu menjawab benar "+n+" dari "+L.length+" soal di "+LV[cur][0]+"."+(all?" Semua level selesai, harta karun ditemukan! 💰":" Peta level berikutnya telah terbuka!");
+ $("dBtn").textContent=all?"Lihat Hasil Akhir 🏆":"Kembali ke Peta 🗺️";$("dBtn").onclick=all?result:function(){renderMap();go("sMap")};
+ go("sDone");fx();beep(523,.12);setTimeout(function(){beep(659,.12)},140);setTimeout(function(){beep(784,.25)},280)}
+
+/* Hasil */
+function summary(){var c=correct(),v=Math.round(c/Q.length*100),cat=v>=85?["Sangat Baik","c1","Luar biasa! Kamu menguasai Koordinat Kartesius seperti navigator sejati. 🧭"]:v>=70?["Baik","c2","Bagus sekali! Sedikit latihan lagi, kamu akan jadi pencari harta karun andal. 💪"]:v>=55?["Cukup","c3","Lumayan! Pelajari lagi pembahasan soal, lalu coba petualangan sekali lagi. 📚"]:["Perlu Bimbingan","c4","Jangan menyerah! Baca pembahasan, tanyakan pada gurumu, dan coba lagi. 🌟"];
+ return{c:c,v:v,cat:cat}}
+function result(){var s=summary();
+ $("rN").textContent=me.n||"-";$("rK").textContent=me.k||"-";$("rS").textContent=me.s||"-";
+ $("rV").textContent=s.v;$("rC").textContent=s.cat[0];$("rC").className="cat "+s.cat[1];
+ $("rB").textContent=s.c;$("rW").textContent=Q.length-s.c;$("rL").textContent=done.filter(Boolean).length+"/3";$("rM").textContent=s.cat[2];
+ $("rvList").innerHTML=Q.map(function(q,i){var a=ans[i]||{v:null,ok:false};var yours=a.v===null?"(tidak dijawab)":(q.o?q.o[a.v]:a.v);
+  return '<div class="rev-item '+(a.ok?"ok":"no")+'"><div class="rev-head"><b>Soal '+(i+1)+' • Level '+(q.l+1)+'</b><span>'+(a.ok?"✅ Benar":"❌ Salah")+'</span></div><p>'+esc(q.t)+'</p><p>Jawabanmu: <b>'+esc(yours)+'</b> | Kunci: <b>'+esc(q.o?q.o[q.a]:q.a)+'</b></p>'+(q.p?'<div class="rev-plot">'+plane(q.p)+'</div>':"")+'<p>💡 '+esc(q.e)+'</p></div>'}).join("");
+ go("sRes");fx()}
+function printIt(){var s=summary(),rows="";
+ LV.forEach(function(l,i){var n=0,t=0;Q.forEach(function(q,k){if(q.l===i){t++;if(ans[k]&&ans[k].ok)n++}});rows+="<tr><td>Level "+(i+1)+" – "+l[0]+"</td><td>"+n+"</td><td>"+t+"</td></tr>"});
+ $("printSheet").innerHTML="<h1>Petualangan Mencari Harta Karun</h1><h2>Koordinat Kartesius – SMP/MTs Kelas VIII</h2><table><tr><th>Nama</th><td>"+esc(me.n||"-")+"</td></tr><tr><th>Kelas</th><td>"+esc(me.k||"-")+"</td></tr><tr><th>Sekolah</th><td>"+esc(me.s||"-")+"</td></tr></table><table><tr><th>Level</th><th>Benar</th><th>Jumlah Soal</th></tr>"+rows+"</table><p class='ttl'>Nilai Akhir: "+s.v+" ("+s.cat[0]+")</p><p>Tanggal: "+new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+"</p>";
+ window.print()}
+function reset(){cur=0;qi=0;ans={};done=[false,false,false];go("sHome")}
+
+/* Event */
+$("sndBtn").onclick=function(){snd=!snd;this.textContent=snd?"🔊":"🔇";toast(snd?"Suara menyala":"Suara dimatikan")};
+$("bStart").onclick=function(){go("sId");beep(520,.1)};
+$("bBack").onclick=function(){go("sHome")};
+$("bGo").onclick=function(){var n=$("fN").value.trim();if(n.length<2){$("fErr").textContent="Nama lengkap wajib diisi ya!";return}
+ $("fErr").textContent="";me={n:n,k:$("fK").value.trim(),s:$("fS").value.trim()};renderMap();go("sMap");beep(600,.12)};
+$("fN").onkeydown=function(e){if(e.key==="Enter")$("bGo").click()};
+$("mSvg").onclick=function(e){var g=e.target.closest(".map-node");if(g)start(+g.getAttribute("data-i"))};
+$("lvCards").onclick=function(e){var b=e.target.closest(".lv-card");if(b)start(+b.getAttribute("data-i"))};
+$("bRes").onclick=result;
+$("qIn").onclick=function(e){var b=e.target.closest(".opt");if(!b||checked)return;sel=+b.getAttribute("data-i");var o=$("qIn").querySelectorAll(".opt");for(var i=0;i<o.length;i++)o[i].classList.toggle("selected",i===sel);beep(440,.06)};
+$("qIn").onkeydown=function(e){if(e.key==="Enter"&&e.target.id==="ai")check()};
+$("qOk").onclick=check;
+$("qFb").onclick=function(e){if(e.target.id==="qNext")next()};
+$("bPrint").onclick=printIt;
+$("bRetry").onclick=reset;
+})();
+</script>
+</body>
+</html>
